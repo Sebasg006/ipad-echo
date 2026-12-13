@@ -1,2 +1,2 @@
-apps-script/*.local.gs
+apps-script/*.local.*
 .DS_Store
