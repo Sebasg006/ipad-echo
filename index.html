@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Echo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Echo">
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #0b1420; color: #fff;
+    font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+  }
+  /* Fondo */
+  #bg0 {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: -webkit-linear-gradient(top, #13263d 0%, #0b1420 100%);
+    background: linear-gradient(to bottom, #13263d 0%, #0b1420 100%);
+  }
+  #velo {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: -webkit-linear-gradient(top, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.65) 100%);
+    background: linear-gradient(to bottom, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.65) 100%);
+  }
+  #noche {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000;
+    opacity: 0; -webkit-transition: opacity 3s; transition: opacity 3s; pointer-events: none;
+  }
+  body.night #noche { opacity: 0.6; }
+
+  #wrap {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    -webkit-justify-content: space-between; justify-content: space-between;
+    padding: 5vh 5vw; box-sizing: border-box;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.6);
+  }
+  .fila {
+    display: -webkit-flex; display: flex;
+    -webkit-justify-content: space-between; justify-content: space-between;
+    -webkit-align-items: flex-start; align-items: flex-start;
+  }
+  .fila.abajo { -webkit-align-items: flex-end; align-items: flex-end; }
+
+  #clock { font-size: 20vmin; font-weight: 200; line-height: 1; letter-spacing: -0.02em; }
+  #ampm { font-size: 5.5vmin; font-weight: 300; margin-left: 1.5vmin; color: #c9d6e5; }
+  #date { font-size: 4.4vmin; color: #dbe5f0; margin-top: 2vmin; text-transform: capitalize; }
+  #greet { font-size: 3.4vmin; color: #a9bcd2; margin-top: 1vmin; }
+
+  #now { text-align: right; }
+  #nowIcon { font-size: 12vmin; line-height: 1; }
+  #nowTemp { font-size: 11vmin; font-weight: 200; line-height: 1.1; }
+  #nowDesc { font-size: 3.6vmin; color: #dbe5f0; }
+  #nowExtra { font-size: 2.8vmin; color: #a9bcd2; margin-top: 0.8vmin; }
+  #lluvia { font-size: 2.8vmin; color: #8cc4f2; margin-top: 0.5vmin; }
+
+  .card {
+    background: rgba(8, 16, 28, 0.55); border-radius: 2.2vmin;
+    padding: 2.2vmin 2.8vmin; box-sizing: border-box;
+  }
+  #agenda { width: 52%; }
+  #agenda h3, #dias h3 {
+    margin: 0 0 1.4vmin 0; font-size: 2.6vmin; font-weight: 600;
+    color: #a9bcd2; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .ev {
+    display: -webkit-flex; display: flex; font-size: 3.2vmin;
+    padding: 0.7vmin 0; border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .ev:first-of-type { border-top: 0; }
+  .ev .h { width: 15vmin; color: #8cc4f2; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .ev .n { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .ev.man .h { color: #a9bcd2; }
+  .vacio { font-size: 3vmin; color: #a9bcd2; }
+
+  #dias { width: 42%; }
+  .dia {
+    display: -webkit-flex; display: flex;
+    -webkit-align-items: center; align-items: center;
+    font-size: 3vmin; padding: 0.5vmin 0;
+  }
+  .dia .d { width: 30%; text-transform: capitalize; color: #dbe5f0; }
+  .dia .i { width: 15%; font-size: 3.6vmin; }
+  .dia .v { width: 30%; }
+  .dia .v span { color: #a9bcd2; }
+  .dia .r { width: 25%; text-align: right; color: #8cc4f2; font-size: 2.6vmin; }
+
+  /* Ajustes (solo para configurar desde el computador) */
+  #ajustes {
+    display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: #0b1420; padding: 6vh 8vw; box-sizing: border-box; overflow: auto;
+    font-size: 16px; line-height: 1.5; color: #dbe5f0; z-index: 10;
+  }
+  body.config #ajustes { display: block; }
+  #ajustes h2 { margin: 0 0 8px; font-weight: 500; color: #fff; }
+  #ajustes label { display: block; margin-top: 18px; font-size: 14px; color: #a9bcd2; }
+  #ajustes input {
+    width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; font-size: 15px;
+    border-radius: 8px; border: 1px solid #2c4560; background: #13263d; color: #fff;
+    -webkit-user-select: text; user-select: text;
+  }
+  #ajustes button {
+    margin-top: 20px; padding: 10px 18px; font-size: 15px; border: 0; border-radius: 8px;
+    background: #5fa8e8; color: #0b1420; font-weight: 600; cursor: pointer;
+  }
+  #ajustes .nota { font-size: 13px; color: #7f95ad; margin-top: 6px; }
+  #enlace { margin-top: 22px; display: none; }
+  #enlace textarea {
+    width: 100%; box-sizing: border-box; height: 90px; margin-top: 6px; padding: 10px;
+    font-size: 13px; border-radius: 8px; border: 1px solid #2c4560; background: #13263d; color: #fff;
+    -webkit-user-select: text; user-select: text;
+  }
+</style>
+</head>
+<body>
+<div id="bg0"></div>
+
+<div id="wrap">
+  <div class="fila">
+    <div>
+      <div><span id="clock">--:--</span><span id="ampm"></span></div>
+      <div id="date"></div>
+      <div id="greet"></div>
+    </div>
+    <div id="now">
+      <div id="nowIcon"></div>
+      <div id="nowTemp">--°</div>
+      <div id="nowDesc">Cargando clima…</div>
+      <div id="nowExtra"></div>
+      <div id="lluvia"></div>
+    </div>
+  </div>
+
+  <div class="fila abajo">
+    <div id="agenda" class="card">
+      <h3>Agenda</h3>
+      <div id="eventos"><div class="vacio">Cargando…</div></div>
+    </div>
+    <div id="dias" class="card">
+      <h3>Medellín · próximos días</h3>
+      <div id="diasLista"></div>
+    </div>
+  </div>
+</div>
+<div id="noche"></div>
+
+<div id="ajustes">
+  <h2>Ajustes de la agenda</h2>
+  <div>Pega aquí los datos del Apps Script de tu Google Calendar. Se guardan solo en este navegador, nunca en GitHub.</div>
+  <label>URL de la aplicación web (termina en <b>/exec</b>)</label>
+  <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+  <label>Clave</label>
+  <input id="cfgClave" type="text" autocomplete="off">
+  <button id="cfgGuardar">Guardar</button>
+  <div id="enlace">
+    <label>Enlace para el iPad (ábrelo allá y añádelo a la pantalla de inicio)</label>
+    <textarea id="enlaceTxt" readonly></textarea>
+    <div class="nota">Este enlace lleva tu clave: no lo compartas. Mándatelo al iPad por AirDrop o Notas.</div>
+    <button id="cfgVer">Ver la pantalla</button>
+  </div>
+</div>
+
+<script>
+// Escrito en ES5 para el Safari de iOS 12.
+var LAT = 6.2442, LON = -75.5812;
+var DIAS = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+var MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+function $(id) { return document.getElementById(id); }
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function hora12(h, m) {
+  return (h % 12 === 0 ? 12 : h % 12) + (m === undefined ? '' : ':' + pad(m)) + (h < 12 ? ' a. m.' : ' p. m.');
+}
+
+// Hora de Colombia (UTC-5), sin depender de la zona del iPad.
+function ahora() {
+  var d = new Date();
+  return new Date(d.getTime() + d.getTimezoneOffset() * 60000 - 5 * 3600000);
+}
+
+function getJSON(url, ok, timeout) {
+  var x = new XMLHttpRequest();
+  x.open('GET', url, true);
+  x.timeout = timeout || 20000;
+  x.onload = function () {
+    if (x.status !== 200) return;
+    var data;
+    try { data = JSON.parse(x.responseText); } catch (e) { return; }
+    ok(data);
+  };
+  x.send();
+}
+
+/* ---------- Reloj ---------- */
+function tick() {
+  var d = ahora(), h = d.getHours(), m = d.getMinutes();
+  $('clock').innerHTML = (h % 12 === 0 ? 12 : h % 12) + ':' + pad(m);
+  $('ampm').innerHTML = h < 12 ? 'a. m.' : 'p. m.';
+  $('date').innerHTML = DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+  $('greet').innerHTML = h < 12 ? 'Buenos días' : (h < 19 ? 'Buenas tardes' : 'Buenas noches');
+  document.body.className = (h >= 22 || h < 6) ? 'night' : '';
+}
+
+/* ---------- Clima (directo de Open-Meteo, no depende del Mac) ---------- */
+function clima(code) {
+  if (code === 0) return ['☀️', 'Despejado'];
+  if (code === 1) return ['🌤', 'Mayormente despejado'];
+  if (code === 2) return ['⛅️', 'Parcialmente nublado'];
+  if (code === 3) return ['☁️', 'Nublado'];
+  if (code === 45 || code === 48) return ['🌫', 'Niebla'];
+  if (code >= 51 && code <= 57) return ['🌦', 'Llovizna'];
+  if (code >= 61 && code <= 67) return ['🌧', 'Lluvia'];
+  if (code >= 80 && code <= 82) return ['🌧', 'Aguaceros'];
+  if (code >= 95) return ['⛈', 'Tormenta'];
+  return ['☁️', 'Nublado'];
+}
+
+function cargarClima() {
+  getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+    '&current_weather=true&hourly=weathercode,precipitation_probability,relativehumidity_2m' +
+    '&daily=weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+    '&timezone=America%2FBogota&forecast_days=5', pintarClima);
+}
+
+function pintarClima(data) {
+  var cw = data.current_weather, c = clima(cw.weathercode), hr = data.hourly, dl = data.daily;
+  $('nowIcon').innerHTML = c[0];
+  $('nowTemp').innerHTML = Math.round(cw.temperature) + '°';
+  $('nowDesc').innerHTML = c[1];
+
+  var d = ahora();
+  var key = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':00';
+  var idx = 0, i;
+  for (i = 0; i < hr.time.length; i++) { if (hr.time[i] === key) { idx = i; break; } }
+
+  $('nowExtra').innerHTML = 'Máx ' + Math.round(dl.temperature_2m_max[0]) + '° · Mín ' +
+    Math.round(dl.temperature_2m_min[0]) + '° · Humedad ' + hr.relativehumidity_2m[idx] + '%';
+
+  // Próxima hora con lluvia probable (≥ 50 %) en las siguientes 8 horas.
+  var txt = 'Sin lluvia en las próximas horas';
+  for (i = idx + 1; i <= idx + 8 && i < hr.time.length; i++) {
+    if (hr.precipitation_probability[i] >= 50) {
+      txt = '💧 Lluvia probable hacia las ' + hora12(parseInt(hr.time[i].substr(11, 2), 10)) +
+        ' (' + hr.precipitation_probability[i] + '%)';
+      break;
+    }
+  }
+  $('lluvia').innerHTML = txt;
+
+  var html = '';
+  for (var n = 1; n < dl.time.length; n++) {
+    var p = dl.time[n].split('-');
+    var dia = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10)).getDay();
+    html += '<div class="dia"><div class="d">' + (n === 1 ? 'mañana' : DIAS[dia]) + '</div><div class="i">' +
+      clima(dl.weathercode[n])[0] + '</div><div class="v">' + Math.round(dl.temperature_2m_max[n]) +
+      '° <span>' + Math.round(dl.temperature_2m_min[n]) + '°</span></div><div class="r">💧 ' +
+      dl.precipitation_probability_max[n] + '%</div></div>';
+  }
+  $('diasLista').innerHTML = html;
+}
+
+/* ---------- Agenda (Google Calendar vía Apps Script, JSONP) ---------- */
+// La configuración viaja en el #hash del enlace (no se envía a GitHub) y se copia a localStorage.
+function leerHash() {
+  var out = {}, h = location.hash.replace(/^#/, '').split('&');
+  for (var i = 0; i < h.length; i++) {
+    var kv = h[i].split('=');
+    if (kv[0]) out[kv[0]] = kv.length > 1 ? decodeURIComponent(kv.slice(1).join('=')) : '';
+  }
+  return out;
+}
+function guardado(k) { try { return localStorage.getItem('echo_' + k) || ''; } catch (e) { return ''; } }
+function guardar(k, v) { try { localStorage.setItem('echo_' + k, v); } catch (e) {} }
+
+var H = leerHash();
+if (H.a) guardar('url', H.a);
+if (H.k) guardar('clave', H.k);
+var CFG = { url: H.a || guardado('url'), clave: H.k || guardado('clave') };
+
+function enlaceIpad() {
+  return location.protocol + '//' + location.host + location.pathname +
+    '#a=' + encodeURIComponent(CFG.url) + '&k=' + encodeURIComponent(CFG.clave);
+}
+
+var agendaN = 0;
+function cargarAgenda() {
+  if (!CFG.url || !CFG.clave) {
+    $('eventos').innerHTML = '<div class="vacio">Agenda sin configurar</div>';
+    return;
+  }
+  var cb = 'echoAgenda' + (++agendaN);
+  var s = document.createElement('script');
+  window[cb] = function (data) {
+    pintarAgenda(data);
+    try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+    if (s.parentNode) s.parentNode.removeChild(s);
+  };
+  s.onerror = function () { if (s.parentNode) s.parentNode.removeChild(s); };
+  s.src = CFG.url + (CFG.url.indexOf('?') < 0 ? '?' : '&') + 'clave=' + encodeURIComponent(CFG.clave) +
+    '&callback=' + cb + '&t=' + new Date().getTime();
+  document.body.appendChild(s);
+}
+
+function pintarAgenda(data) {
+  if (!data.ok) {
+    $('eventos').innerHTML = '<div class="vacio">' + (data.error === 'clave' ? 'La clave no coincide' : 'No se pudo leer la agenda') + '</div>';
+    return;
+  }
+  var ev = data.eventos || [];
+  if (!ev.length) {
+    $('eventos').innerHTML = '<div class="vacio">Nada pendiente hoy ni mañana 🎉</div>';
+    return;
+  }
+  var html = '';
+  for (var i = 0; i < ev.length && i < 5; i++) {
+    var e = ev[i], h;
+    if (e.dia !== 'hoy') h = 'Mañana';
+    else if (e.hora) { var hm = e.hora.split(':'); h = hora12(parseInt(hm[0], 10), parseInt(hm[1], 10)); }
+    else h = 'Todo el día';
+    html += '<div class="ev' + (e.dia !== 'hoy' ? ' man' : '') + '"><div class="h">' + h +
+      '</div><div class="n">' + esc(e.titulo) + '</div></div>';
+  }
+  $('eventos').innerHTML = html;
+}
+
+/* ---------- Ajustes: se abren con #ajustes o si falta la configuración en un computador ---------- */
+var esIpad = /iPad|iPhone|iPod/.test(navigator.userAgent);
+var modoAjustes = H.hasOwnProperty('ajustes') || (!esIpad && (!CFG.url || !CFG.clave));
+if (modoAjustes) {
+  document.body.className = 'config';
+  $('cfgUrl').value = CFG.url;
+  $('cfgClave').value = CFG.clave;
+  var mostrarEnlace = function () {
+    if (!CFG.url || !CFG.clave) return;
+    $('enlaceTxt').value = enlaceIpad();
+    $('enlace').style.display = 'block';
+  };
+  mostrarEnlace();
+  $('cfgGuardar').onclick = function () {
+    CFG.url = $('cfgUrl').value.replace(/^\s+|\s+$/g, '');
+    CFG.clave = $('cfgClave').value.replace(/^\s+|\s+$/g, '');
+    guardar('url', CFG.url); guardar('clave', CFG.clave);
+    mostrarEnlace();
+  };
+  $('cfgVer').onclick = function () { location.href = enlaceIpad(); location.reload(); };
+} else {
+  /* Que los toques fantasma no muevan nada */
+  var bloquear = function (e) { e.preventDefault(); };
+  var evs = ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'dblclick', 'contextmenu'];
+  for (var k = 0; k < evs.length; k++) document.addEventListener(evs[k], bloquear, { passive: false });
+}
+
+/* ---------- Arranque ---------- */
+function tickSeguro() { if (!modoAjustes) tick(); }
+tickSeguro();
+setInterval(tickSeguro, 1000);
+cargarClima();
+setInterval(cargarClima, 15 * 60 * 1000);
+cargarAgenda();
+setInterval(cargarAgenda, 5 * 60 * 1000);
+// Recarga cada 6 h para limpiar memoria del iPad, solo si hay internet.
+setInterval(function () {
+  getJSON('https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON + '&current_weather=true',
+    function () { location.reload(); }, 8000);
+}, 6 * 3600 * 1000);
+</script>
+</body>
+</html>
